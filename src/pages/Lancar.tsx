@@ -18,6 +18,7 @@ import { agoraConfiavel, carregarRelogio, sincronizarRelogio } from "../lib/relo
 import type { Reg } from "../lib/types";
 
 const MAX_FOTOS = 5;
+const CAMERA_ABERTA = "dsa:camera-aberta", CAMERA_APP = "dsa:camera-no-app";
 interface FotoTirada { id: string; blob: Blob; url: string; quando: Date; local: Local }
 /** Rascunho do lançamento: em celulares com pouca memória o navegador pode recarregar a página enquanto a câmera está aberta. */
 interface Rascunho { d: string; equipe: string; acoes: number[]; fotos: { id: string; blob: Blob; quando: Date; local: Local }[] }
@@ -121,13 +122,34 @@ export default function Lancar() {
   }, []);
 
   useEffect(() => {
-    if (video.current && stream) { video.current.srcObject = stream; void video.current.play().catch(() => {}); }
+    if (video.current && stream) {
+      video.current.srcObject = stream; void video.current.play().catch(() => {});
+    }
     return () => { /* parada explícita em fecharCamera */ };
   }, [stream]);
   useEffect(() => () => stream?.getTracks().forEach(t => t.stop()), [stream]);
 
-  // celular/tablet: abre o app de câmera nativo do aparelho; computador: câmera ao vivo no navegador
-  const nativa = useMemo(() => { try { return matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0; } catch { return false; } }, []);
+  // celular/tablet: abre a câmera nativa do aparelho; computador: câmera ao vivo no navegador.
+  // Em celular com pouca memória (ex.: Galaxy A15) o Android encerra o navegador enquanto a câmera nativa está aberta e a foto se perde
+  // ("Devido à insuficiência de memória…"). Nesses aparelhos a câmera abre DENTRO do app, sem sair do navegador.
+  const movel = useMemo(() => { try { return matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0; } catch { return false; } }, []);
+  const poucaMemoria = ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 4;
+  const [cameraNoApp, setCameraNoApp] = useState(() => {
+    try {
+      // a página recarregou com a câmera nativa aberta: o aparelho não aguenta, passa a usar a do app
+      const aberta = Number(localStorage.getItem(CAMERA_ABERTA) ?? 0);
+      localStorage.removeItem(CAMERA_ABERTA);
+      if (aberta && Date.now() - aberta < 10 * 60 * 1000) localStorage.setItem(CAMERA_APP, "1");
+      return localStorage.getItem(CAMERA_APP) === "1";
+    } catch { return false; }
+  });
+  const nativa = movel && !poucaMemoria && !cameraNoApp;
+  const usarCameraDoApp = () => {
+    try { localStorage.setItem(CAMERA_APP, "1"); } catch { /* sem storage */ }
+    setCameraNoApp(true);
+    void abrirCamera(lado, true);
+  };
+  const marcarCamera = (aberta: boolean) => { try { if (aberta) localStorage.setItem(CAMERA_ABERTA, String(Date.now())); else localStorage.removeItem(CAMERA_ABERTA); } catch { /* sem storage */ } };
   const arquivo = useRef<HTMLInputElement>(null);
 
   /** Foto vinda da câmera nativa: só vale se foi tirada agora (bloqueia imagem antiga da galeria). */
@@ -157,13 +179,13 @@ export default function Lancar() {
     } catch { setProcessando(false); setCamErro("Não consegui ler a foto. Tente de novo."); }
   };
 
-  const abrirCamera = async (modo: "environment" | "user" = lado) => {
+  const abrirCamera = async (modo: "environment" | "user" = lado, noApp = false) => {
     setCamErro("");
-    if (nativa) { arquivo.current?.click(); return; }
+    if (nativa && !noApp) { marcarCamera(true); arquivo.current?.click(); return; }
     if (!navigator.mediaDevices?.getUserMedia) { setCamErro("Este navegador não permite abrir a câmera. Use o Chrome (Android) ou o Safari (iPhone) atualizado."); return; }
     stream?.getTracks().forEach(t => t.stop()); // libera a câmera atual antes de abrir a outra
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: modo }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: modo }, width: { ideal: poucaMemoria ? 1280 : 1920 }, height: { ideal: poucaMemoria ? 720 : 1080 } }, audio: false });
       setStream(s);
       setLado(modo);
       // depois da permissão o navegador informa quantas câmeras existem
@@ -376,12 +398,12 @@ export default function Lancar() {
                 </button>
               </div>
 
-              <div className="relative mx-auto mb-5 max-h-[68dvh] w-[calc(100%-2.5rem)] overflow-hidden rounded-2xl bg-vinho-950" style={{ aspectRatio: ar }}>
+              <div className={clsx("relative mx-auto mb-5 w-[calc(100%-2.5rem)] scroll-mt-1 overflow-hidden rounded-2xl bg-vinho-950", stream ? "max-h-[48dvh]" : "max-h-[68dvh]")} style={{ aspectRatio: ar }}>
                 {!stream && fotos.length ? (
                   <img src={fotos[ativa]?.url} alt="Pré-visualização carimbada" className="h-full w-full object-contain" />
                 ) : stream ? (
                   <>
-                    <video ref={video} playsInline muted autoPlay className="h-full w-full object-cover" style={{ transform: lado === "user" ? "scaleX(-1)" : undefined }} onLoadedMetadata={e => { const v = e.currentTarget; if (v.videoWidth) setAr(v.videoWidth / v.videoHeight); }} />
+                    <video ref={video} playsInline muted autoPlay className="h-full w-full object-cover" style={{ transform: lado === "user" ? "scaleX(-1)" : undefined }} onLoadedMetadata={e => { const v = e.currentTarget; if (v.videoWidth) setAr(v.videoWidth / v.videoHeight); setTimeout(() => v.parentElement?.scrollIntoView({ behavior: "smooth", block: "start" }), 150); /* no celular, mostra a câmera e o botão de foto */ }} />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-vinho-950/90 via-vinho-950/60 to-transparent p-4 pt-12 text-white">
                       <div className="flex items-baseline gap-3"><span className="num text-[26px] font-bold">{hora}</span><span className="text-[12px] capitalize text-white/80">{diaSemanaExtenso(relogio)}, {brData(hoje.d)}</span></div>
                       <div className="mt-1 text-[12px] font-semibold">Observador: {colab.n} · {colab.c}</div>
@@ -418,8 +440,8 @@ export default function Lancar() {
               )}
               {camErro && <p className="mx-5 mb-3 text-[12.5px] font-bold text-vinho-600">{camErro}</p>}
 
-              <input ref={arquivo} type="file" accept="image/*" capture="environment" className="hidden"
-                onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void capturarArquivo(f); }} />
+              <input ref={arquivo} type="file" accept="image/*" capture="environment" className="hidden" onCancel={() => marcarCamera(false)}
+                onChange={e => { marcarCamera(false); const f = e.target.files?.[0]; e.target.value = ""; if (f) void capturarArquivo(f); }} />
               <div className="mt-auto flex flex-wrap gap-3 px-5 pb-5">
                 {stream ? (
                   <button className="btn btn-vinho flex-1 !h-14" onClick={() => void capturar()} disabled={processando}><Camera size={20} /> Tirar foto{fotos.length > 0 ? ` (${fotos.length + 1}/${MAX_FOTOS})` : ""}</button>
@@ -433,6 +455,7 @@ export default function Lancar() {
                 )}
                 {!pronto && !fotos.length && <p className="w-full text-[12px] font-semibold text-ink/40">Escolha a equipe e a ação para liberar a câmera.</p>}
                 {pronto && !fotos.length && !stream && <p className="w-full text-[12px] font-semibold text-ink/40">Tire de 1 a 5 fotos. É obrigatório ao menos 1 evidência para finalizar.</p>}
+                {pronto && nativa && !stream && <button type="button" onClick={usarCameraDoApp} className="w-full text-left text-[12.5px] font-bold text-brand underline underline-offset-2">Apareceu aviso de memória? Use a câmera dentro do app</button>}
               </div>
             </div>
           </motion.div>
