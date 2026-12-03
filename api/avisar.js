@@ -4,6 +4,7 @@
  * de fora precisaria já ter o endereço secreto de um aparelho e só conseguiria mandar este aviso.
  * Variável de ambiente na Vercel: VAPID_PRIVATE_KEY.
  */
+import { createECDH } from "node:crypto";
 import { sendNotification } from "web-push";
 
 const PUBLICA = "BInYqbbQ5vf2W-dwxWfN4O-WHSzaI8lp2XQAnGTWqP6EbHVxXRJEe_x2w7qvjBFAkM7O3z4w0Pt1fd1Lal1PQ2o";
@@ -20,9 +21,15 @@ const valido = a => {
   } catch { return false; }
 };
 
+/** A chave configurada é o par da chave pública do app? (não revela nada da chave) */
+const confere = chave => {
+  try { const e = createECDH("prime256v1"); e.setPrivateKey(chave, "base64url"); return e.getPublicKey("base64url") === PUBLICA; }
+  catch { return false; }
+};
+
 export default async function handler(req, res) {
   const chave = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (req.method === "GET") return res.status(200).json({ pronto: Boolean(chave) });
+  if (req.method === "GET") return res.status(200).json({ pronto: Boolean(chave) && confere(chave) });
   if (req.method !== "POST") return res.status(405).end();
   if (!chave) return res.status(503).json({ erro: "VAPID_PRIVATE_KEY não configurada" });
   const vapidDetails = { subject: "https://dia-da-seguranca-ativa.vercel.app", publicKey: PUBLICA, privateKey: chave };
