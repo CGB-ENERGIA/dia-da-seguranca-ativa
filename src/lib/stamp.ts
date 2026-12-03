@@ -39,7 +39,7 @@ export async function carimbar(fonte: CanvasImageSource, w: number, h: number, c
   // linhas de texto inferiores
   const linhas = [
     { t: `Observador: ${c.nome}  ·  Chapa ${c.chapa}`, s: 25, w: 600 },
-    ...(c.equipe ? [{ t: `${acoes}  —  ${c.equipe}`, s: 25, w: 500 }] : []),
+    ...(c.equipe ? [{ t: acoes ? `${acoes}  —  ${c.equipe}` : `Equipe: ${c.equipe}`, s: 25, w: 500 }] : []),
     { t: c.local + (c.coordenadas ? `  (${c.coordenadas})` : ""), s: 22, w: 400 },
   ];
   const alturaPainel = pad * 2 + 70 * u + linhas.reduce((a, l) => a + l.s * u * 1.5, 0);
