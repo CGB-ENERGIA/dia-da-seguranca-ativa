@@ -18,7 +18,9 @@ declare
   ts_local timestamp;
 begin
   if new.origem = 'app' then
-    if extract(dow from new.data) <> 3 then
+    -- 03/12/2026 (dia liberado, já encerrado): só entra o que foi feito até 17:15 e ainda estava sem envio
+    if extract(dow from new.data) <> 3
+       and not (new.data = date '2026-12-03' and new.hora::time <= time '17:15') then
       raise exception 'Lançamentos só são aceitos nas quartas-feiras';
     end if;
     ts_local := (new.data::text || ' ' || new.hora)::timestamp;
@@ -45,3 +47,5 @@ create trigger dsa_validar_registro before insert on public.dsa_registros
 -- a chave anon só insere registros do app
 drop policy if exists "dsa inserir registros" on public.dsa_registros;
 create policy "dsa inserir registros" on public.dsa_registros for insert to anon with check (origem = 'app');
+
+select 'ok: lançamentos só às quartas-feiras' as resultado;
