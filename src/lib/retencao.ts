@@ -5,6 +5,7 @@
 import { create } from "zustand";
 import { apagarFoto, listarFotos, regsLocais } from "./db";
 import { agoraConfiavel } from "./relogio";
+import { agendarAvisos } from "./avisos";
 
 export const PRAZO_MS = 24 * 3600_000;
 export const AVISO_MS = 3600_000;
@@ -45,13 +46,16 @@ export async function verificarRetencao(chapa: number | null) {
   const [fotos, regs] = await Promise.all([listarFotos(), regsLocais()]);
   const aEnviar = new Set(regs.filter(r => r.sync !== "synced" && r.sync !== "rejected").flatMap(r => r.fotoIds ?? (r.fotoId ? [r.fotoId] : [])));
   let apagadas = 0;
+  const horarios: number[] = [];
   const vencendo: { id: string; ms: number }[] = [];
   for (const f of fotos) {
     if (aEnviar.has(f.id)) continue;
     const ms = falta(f.nome, agora);
-    if (ms <= 0) { await apagarFoto(f.id); apagadas++; }
-    else if (ms <= AVISO_MS && f.nome.startsWith(`DSA_${chapa}_`)) vencendo.push({ id: f.id, ms });
+    if (ms <= 0) { await apagarFoto(f.id); apagadas++; continue; }
+    horarios.push(Date.now() + ms - AVISO_MS);
+    if (ms <= AVISO_MS && f.nome.startsWith(`DSA_${chapa}_`)) vencendo.push({ id: f.id, ms });
   }
+  void agendarAvisos(horarios);
   const minutos = vencendo.length ? Math.max(1, Math.ceil(Math.min(...vencendo.map(v => v.ms)) / 60_000)) : 0;
   useRetencao.setState(s => ({ versao: s.versao + (apagadas ? 1 : 0), vencendo: vencendo.length, minutos }));
 

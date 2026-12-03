@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { BellRing, Camera, Download, LoaderCircle, Search, X } from "lucide-react";
+import { Camera, Download, LoaderCircle, Search, X } from "lucide-react";
 import { Card, Vazio } from "../components/ui";
 import { useAuth } from "../store/auth";
 import { listarFotos } from "../lib/db";
 import { brData } from "../lib/dates";
 import { falta, textoFalta, useRetencao } from "../lib/retencao";
 import { baixar } from "./Lancar";
+import { BotaoAviso } from "../components/AvisoFotos";
 
 interface Item { id: string; blob: Blob; nome: string; url: string; ordem: string; dia: string; hora: string; equipe: string }
 
@@ -28,7 +29,6 @@ export default function Galeria() {
   const [aberta, setAberta] = useState<Item | null>(null);
   const [salvando, setSalvando] = useState(false);
   const versao = useRetencao(s => s.versao); // fotos vencidas foram apagadas: recarrega
-  const [permissao, setPermissao] = useState(() => (typeof Notification === "undefined" ? "denied" : Notification.permission));
 
   useEffect(() => {
     let urls: string[] = [], vivo = true;
@@ -67,7 +67,7 @@ export default function Galeria() {
           : (
             <>
               <p className="mb-3 rounded-2xl bg-ambar/20 px-4 py-3 text-[12.5px] font-bold leading-snug text-ink">As fotos são apagadas 24 horas depois de tiradas. Salve no celular as que precisar guardar.</p>
-              {permissao === "default" && <button onClick={() => void Notification.requestPermission().then(setPermissao)} className="btn btn-claro mb-3 w-full"><BellRing size={18} /> Avisar 1 h antes de apagar</button>}
+              <BotaoAviso className="mb-3" />
               <div className="relative mb-3">
                 <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink/35" />
                 <input className="campo !h-12 !rounded-2xl !pl-11 uppercase" placeholder="BUSCAR PELO PREFIXO" aria-label="Buscar pelo prefixo da equipe" value={busca} onChange={e => setBusca(e.target.value)} />

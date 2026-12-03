@@ -35,6 +35,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,png,woff2,woff}"],
         maximumFileSizeToCacheInBytes: 4_000_000,
         navigateFallback: `${base}index.html`,
+        importScripts: ["push-sw.js"],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.includes("/seed/"),

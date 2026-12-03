@@ -6,6 +6,7 @@ import { useAuth } from "../store/auth";
 import { useData } from "../store/data";
 import { agora, brData, liberado, proximaQuarta } from "../lib/dates";
 import { agoraConfiavel } from "../lib/relogio";
+import { BotaoAviso } from "../components/AvisoFotos";
 
 /** Tela inicial do registro: iniciar lançamento, tirar foto ou abrir a galeria. */
 export default function Inicio() {
@@ -38,6 +39,7 @@ export default function Inicio() {
           </motion.div>
         ))}
       </div>
+      <BotaoAviso className="mt-5" />
     </div>
   );
 }

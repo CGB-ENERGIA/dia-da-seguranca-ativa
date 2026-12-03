@@ -26,7 +26,7 @@ const memKv = new Map<string, unknown>();
 export const regsLocais = async () => { const d = await db; try { return d ? await d.getAll("regs") : [...memRegs.values()]; } catch { return [...memRegs.values()]; } };
 export const salvarReg = async (r: Reg) => { memRegs.set(r.id, r); const d = await db; try { await d?.put("regs", r); } catch { /* memória */ } };
 export const apagarReg = async (id: string) => { memRegs.delete(id); const d = await db; try { await d?.delete("regs", id); } catch { /* memória */ } };
-export const salvarFoto = async (id: string, blob: Blob, nome: string) => { memFotos.set(id, { id, blob, nome }); const d = await db; try { await d?.put("fotos", { id, blob, nome }); } catch { /* memória */ } };
+export const salvarFoto = async (id: string, blob: Blob, nome: string) => { memFotos.set(id, { id, blob, nome }); const d = await db; try { await d?.put("fotos", { id, blob, nome }); } catch { /* memória */ } window.dispatchEvent(new Event("dsa-fotos")); };
 export const lerFoto = async (id: string) => { const d = await db; try { return (await d?.get("fotos", id)) ?? memFotos.get(id); } catch { return memFotos.get(id); } };
 /** Todas as fotos guardadas no aparelho (Galeria). */
 export const listarFotos = async () => { const d = await db; try { return d ? await d.getAll("fotos") : [...memFotos.values()]; } catch { return [...memFotos.values()]; } };

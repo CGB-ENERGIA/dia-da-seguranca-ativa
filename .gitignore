@@ -23,3 +23,6 @@ supabase/usuarios-seed.sql
 
 supabase/fiscais-seed.sql
 supabase/fiscais-novos-acessos.tsv
+
+# chave privada das notificações (vai na Vercel, nunca no Git)
+supabase/vapid-chave-privada.txt
