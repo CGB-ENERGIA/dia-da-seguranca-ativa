@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { NavLink, Outlet } from "react-router-dom";
 import AlterarSenha from "./AlterarSenha";
+import AvisoFotos from "./AvisoFotos";
 import { clsx } from "clsx";
 import { CloudOff, FileClock, House, Images, KeyRound, LogOut, RefreshCw } from "lucide-react";
 import { Logo, TemaToggle } from "./ui";
@@ -52,6 +53,7 @@ export default function RegistrarShell() {
         </div>
       </header>
       <main className="rolagem min-h-0 flex-1 overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-2 sm:px-8">
+        <AvisoFotos />
         <Outlet />
       </main>
       <nav className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-30 flex h-16 items-center justify-around rounded-3xl bg-vinho-950 px-3 text-white shadow-2xl sm:hidden">

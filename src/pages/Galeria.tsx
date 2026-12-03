@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { Camera, Download, LoaderCircle, Search, X } from "lucide-react";
+import { BellRing, Camera, Download, LoaderCircle, Search, X } from "lucide-react";
 import { Card, Vazio } from "../components/ui";
 import { useAuth } from "../store/auth";
 import { listarFotos } from "../lib/db";
 import { brData } from "../lib/dates";
+import { falta, textoFalta, useRetencao } from "../lib/retencao";
 import { baixar } from "./Lancar";
 
 interface Item { id: string; blob: Blob; nome: string; url: string; ordem: string; dia: string; hora: string; equipe: string }
@@ -26,6 +27,8 @@ export default function Galeria() {
   const [busca, setBusca] = useState("");
   const [aberta, setAberta] = useState<Item | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const versao = useRetencao(s => s.versao); // fotos vencidas foram apagadas: recarrega
+  const [permissao, setPermissao] = useState(() => (typeof Notification === "undefined" ? "denied" : Notification.permission));
 
   useEffect(() => {
     let urls: string[] = [], vivo = true;
@@ -36,7 +39,7 @@ export default function Galeria() {
       setFotos(minhas.sort((a, b) => b.ordem.localeCompare(a.ordem)));
     });
     return () => { vivo = false; urls.forEach(u => URL.revokeObjectURL(u)); };
-  }, [chapa]);
+  }, [chapa, versao]);
 
   const filtradas = useMemo(() => {
     const q = busca.trim().toUpperCase();
@@ -60,9 +63,11 @@ export default function Galeria() {
       <Card titulo="Galeria" sub={fotos ? `${filtradas.length} foto${filtradas.length === 1 ? "" : "s"}${busca.trim() ? " na busca" : " neste aparelho"}` : undefined}
         direita={<Link to="/registrar/foto" className="btn btn-vinho !h-11 !px-4 text-[13px]"><Camera size={17} /> Tirar foto</Link>}>
         {!fotos ? <div className="grid min-h-[120px] place-items-center"><LoaderCircle className="animate-spin text-brand" /></div>
-          : !fotos.length ? <Vazio texto="Nenhuma foto tirada neste aparelho ainda." />
+          : !fotos.length ? <Vazio texto="Nenhuma foto na Galeria. Cada foto fica aqui por 24 horas." />
           : (
             <>
+              <p className="mb-3 rounded-2xl bg-ambar/20 px-4 py-3 text-[12.5px] font-bold leading-snug text-ink">As fotos são apagadas 24 horas depois de tiradas. Salve no celular as que precisar guardar.</p>
+              {permissao === "default" && <button onClick={() => void Notification.requestPermission().then(setPermissao)} className="btn btn-claro mb-3 w-full"><BellRing size={18} /> Avisar 1 h antes de apagar</button>}
               <div className="relative mb-3">
                 <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink/35" />
                 <input className="campo !h-12 !rounded-2xl !pl-11 uppercase" placeholder="BUSCAR PELO PREFIXO" aria-label="Buscar pelo prefixo da equipe" value={busca} onChange={e => setBusca(e.target.value)} />
@@ -83,6 +88,7 @@ export default function Galeria() {
                               <img src={f.url} alt="" loading="lazy" decoding="async" className="aspect-square w-full rounded-xl bg-ink/5 object-cover" />
                               <span className="mt-1 block truncate font-mono text-[10.5px] font-bold text-brand">{f.equipe || "Sem equipe"}</span>
                               <span className="num block text-[10.5px] font-semibold text-ink/40">{f.hora}</span>
+                              <span className="num block truncate text-[10.5px] font-bold text-vinho-500">{textoFalta(Math.max(0, falta(f.nome)))}</span>
                             </button>
                           </li>
                         ))}

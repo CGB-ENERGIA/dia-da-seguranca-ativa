@@ -17,7 +17,7 @@ export default function Inicio() {
   const opcoes = [
     { to: "/registrar/lancar", Icone: aberto ? ClipboardCheck : LockKeyhole, titulo: "Iniciar lançamento", texto: aberto ? "Registrar a ação de segurança de hoje" : `Reabre na quarta-feira, ${brData(p.d)}`, principal: true },
     { to: "/registrar/foto", Icone: Camera, titulo: "Tirar foto", texto: "Escolha a equipe e fotografe com carimbo" },
-    { to: "/registrar/galeria", Icone: Images, titulo: "Galeria", texto: "Ver e salvar no celular as fotos tiradas" },
+    { to: "/registrar/galeria", Icone: Images, titulo: "Galeria", texto: "Salve suas fotos: ficam aqui por 24 horas" },
   ];
 
   return (
