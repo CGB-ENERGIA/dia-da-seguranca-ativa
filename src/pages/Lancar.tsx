@@ -448,7 +448,7 @@ export default function Lancar() {
               )}
               {camErro && <p className="mx-5 mb-3 text-[12.5px] font-bold text-vinho-600">{camErro}</p>}
 
-              <input ref={arquivo} type="file" accept="image/*" capture="environment" className="hidden" onCancel={() => marcarCamera(false)}
+              <input ref={arquivo} type="file" accept="image/*" capture="environment" className="hidden" {...{ onCancel: () => marcarCamera(false) }}
                 onChange={e => { marcarCamera(false); const f = e.target.files?.[0]; e.target.value = ""; if (f) void capturarArquivo(f); }} />
               <div className="mt-auto flex flex-wrap gap-3 px-5 pb-5">
                 {stream ? (
