@@ -1,6 +1,6 @@
--- TESTE · libera lançamentos do app em 24/11/2026 (terça-feira) para validar o registro em campo.
+-- TESTE · libera lançamentos do app em 03/12/2026 (quinta-feira) para validar o registro em campo.
 -- SQL Editor > New query > cole tudo > Run.
--- Para DESFAZER depois do teste: rode novamente supabase/regras-quarta.sql (recoloca "só quartas-feiras").
+-- Para DESFAZER depois do teste: rode supabase/voltar-so-quartas.sql (recoloca "só quartas-feiras").
 
 create or replace function public.dsa_validar_registro() returns trigger
 language plpgsql as $$
@@ -9,7 +9,7 @@ declare
   ts_local timestamp;
 begin
   if new.origem = 'app' then
-    if extract(dow from new.data) <> 3 and new.data <> date '2026-11-24' then   -- 24/11/2026: dia de teste liberado
+    if extract(dow from new.data) <> 3 and new.data <> date '2026-12-03' then   -- 03/12/2026: dia de teste liberado
       raise exception 'Lançamentos só são aceitos nas quartas-feiras';
     end if;
     ts_local := (new.data::text || ' ' || new.hora)::timestamp;

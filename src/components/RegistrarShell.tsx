@@ -3,7 +3,7 @@ import { AnimatePresence } from "motion/react";
 import { NavLink, Outlet } from "react-router-dom";
 import AlterarSenha from "./AlterarSenha";
 import { clsx } from "clsx";
-import { Camera, CloudOff, FileClock, KeyRound, LogOut, RefreshCw } from "lucide-react";
+import { CloudOff, FileClock, House, Images, KeyRound, LogOut, RefreshCw } from "lucide-react";
 import { Logo, TemaToggle } from "./ui";
 import { useAuth } from "../store/auth";
 import { useData } from "../store/data";
@@ -25,7 +25,7 @@ export default function RegistrarShell() {
         <Logo className="h-9 w-auto dark:hidden" />
         <Logo branco className="hidden h-9 w-auto dark:block" />
         <nav className="ml-4 hidden gap-1 rounded-2xl bg-ink/5 p-1 sm:flex">
-          {[["/registrar", "Lançar ação", Camera, true], ["/registrar/meus", "Meus lançamentos", FileClock, false]].map(([to, t, I, fim]: any) => (
+          {[["/registrar", "Início", House, true], ["/registrar/galeria", "Galeria", Images, false], ["/registrar/meus", "Meus lançamentos", FileClock, false]].map(([to, t, I, fim]: any) => (
             <NavLink key={to} to={to} end={fim} className={({ isActive }) => clsx("flex items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-[13px] font-bold transition", isActive ? "bg-field text-brand shadow" : "text-ink/50")}>
               <I size={16} />{t}
             </NavLink>
@@ -55,7 +55,7 @@ export default function RegistrarShell() {
         <Outlet />
       </main>
       <nav className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-30 flex h-16 items-center justify-around rounded-3xl bg-vinho-950 px-3 text-white shadow-2xl sm:hidden">
-        {[["/registrar", "Lançar", Camera, true], ["/registrar/meus", "Meus", FileClock, false]].map(([to, t, I, fim]: any) => (
+        {[["/registrar", "Início", House, true], ["/registrar/galeria", "Galeria", Images, false], ["/registrar/meus", "Meus", FileClock, false]].map(([to, t, I, fim]: any) => (
           <NavLink key={to} to={to} end={fim} className={({ isActive }) => clsx("flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold", isActive ? "bg-white/15" : "text-white/55")}>
             <I size={19} />{t}
           </NavLink>

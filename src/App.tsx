@@ -2,6 +2,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import Shell from "./components/Shell";
 import RegistrarShell from "./components/RegistrarShell";
+import Inicio from "./pages/Inicio";
+import Foto from "./pages/Foto";
+import Galeria from "./pages/Galeria";
 
 import Login from "./pages/Login";
 import Painel from "./pages/Painel";
@@ -102,7 +105,10 @@ export default function App() {
       <Routes>
         <Route index element={<Navigate to="/registrar" replace />} />
         <Route path="registrar" element={<Registrar />}>
-          <Route index element={<Lancar />} />
+          <Route index element={<Inicio />} />
+          <Route path="lancar" element={<Lancar />} />
+          <Route path="foto" element={<Foto />} />
+          <Route path="galeria" element={<Galeria />} />
           <Route path="meus" element={<Meus />} />
         </Route>
         <Route path="relatorio" element={<Relatorio />}>

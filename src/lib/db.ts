@@ -28,6 +28,8 @@ export const salvarReg = async (r: Reg) => { memRegs.set(r.id, r); const d = awa
 export const apagarReg = async (id: string) => { memRegs.delete(id); const d = await db; try { await d?.delete("regs", id); } catch { /* memória */ } };
 export const salvarFoto = async (id: string, blob: Blob, nome: string) => { memFotos.set(id, { id, blob, nome }); const d = await db; try { await d?.put("fotos", { id, blob, nome }); } catch { /* memória */ } };
 export const lerFoto = async (id: string) => { const d = await db; try { return (await d?.get("fotos", id)) ?? memFotos.get(id); } catch { return memFotos.get(id); } };
+/** Todas as fotos guardadas no aparelho (Galeria). */
+export const listarFotos = async () => { const d = await db; try { return d ? await d.getAll("fotos") : [...memFotos.values()]; } catch { return [...memFotos.values()]; } };
 export const apagarFoto = async (id: string) => { memFotos.delete(id); const d = await db; try { await d?.delete("fotos", id); } catch { /* memória */ } };
 export const kvGet = async <T,>(k: string) => { const d = await db; try { return ((d ? await d.get("kv", k) : undefined) ?? memKv.get(k)) as T | undefined; } catch { return memKv.get(k) as T | undefined; } };
 export const kvSet = async (k: string, v: unknown) => { memKv.set(k, v); const d = await db; try { await d?.put("kv", v, k); } catch { /* memória */ } };

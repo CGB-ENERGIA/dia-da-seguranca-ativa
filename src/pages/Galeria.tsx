@@ -1,0 +1,75 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
+import { Camera, Download, LoaderCircle, X } from "lucide-react";
+import { Card, Vazio } from "../components/ui";
+import { useAuth } from "../store/auth";
+import { listarFotos } from "../lib/db";
+import { brData } from "../lib/dates";
+import { baixar } from "./Lancar";
+
+interface Item { id: string; blob: Blob; nome: string; url: string; ordem: string; quando: string }
+
+/** DSA_<chapa>_<equipe|FOTO>_<aaaammdd>-<hhmm[ss]>[_n].jpg → data e hora legíveis. */
+const quandoDe = (nome: string) => {
+  const m = nome.match(/_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{0,2})(?:_\d+)?\.jpg$/i);
+  return m ? { ordem: `${m[1]}${m[2]}${m[3]}${m[4]}${m[5]}${m[6]}`, quando: `${brData(`${m[1]}-${m[2]}-${m[3]}`)} · ${m[4]}:${m[5]}` } : { ordem: "", quando: "" };
+};
+
+/** Todas as fotos que este observador tirou pelo app neste aparelho. */
+export default function Galeria() {
+  const chapa = useAuth(s => s.perfil?.chapa ?? null);
+  const [fotos, setFotos] = useState<Item[] | null>(null);
+  const [aberta, setAberta] = useState<Item | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    let urls: string[] = [], vivo = true;
+    void listarFotos().then(todas => {
+      if (!vivo) return;
+      const minhas = todas.filter(f => f.nome.startsWith(`DSA_${chapa}_`)).map(f => ({ ...f, url: URL.createObjectURL(f.blob), ...quandoDe(f.nome) }));
+      urls = minhas.map(f => f.url);
+      setFotos(minhas.sort((a, b) => b.ordem.localeCompare(a.ordem)));
+    });
+    return () => { vivo = false; urls.forEach(u => URL.revokeObjectURL(u)); };
+  }, [chapa]);
+
+  const salvarTodas = async () => {
+    setSalvando(true);
+    for (const f of fotos ?? []) { baixar(f.blob, f.nome); await new Promise(ok => setTimeout(ok, 500)); }
+    setSalvando(false);
+  };
+
+  return (
+    <div className="mx-auto max-w-[860px]">
+      <Card titulo="Galeria" sub={fotos ? `${fotos.length} foto${fotos.length === 1 ? "" : "s"} neste aparelho` : undefined}
+        direita={<Link to="/registrar/foto" className="btn btn-vinho !h-11 !px-4 text-[13px]"><Camera size={17} /> Tirar foto</Link>}>
+        {!fotos ? <div className="grid min-h-[120px] place-items-center"><LoaderCircle className="animate-spin text-brand" /></div>
+          : !fotos.length ? <Vazio texto="Nenhuma foto tirada neste aparelho ainda." />
+          : (
+            <>
+              <button className="btn btn-claro mb-4 w-full" disabled={salvando} onClick={() => void salvarTodas()}><Download size={18} /> {salvando ? "Salvando…" : "Salvar todas no celular"}</button>
+              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {fotos.map(f => (
+                  <li key={f.id}>
+                    <button onClick={() => setAberta(f)} aria-label={`Abrir foto de ${f.quando}`} className="block aspect-square w-full overflow-hidden rounded-xl bg-ink/5">
+                      <img src={f.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+      </Card>
+      {aberta && createPortal(
+        <div role="dialog" aria-label="Foto" className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-black p-4">
+          <div className="flex items-center justify-between text-white">
+            <span className="text-[13px] font-bold">{aberta.quando}</span>
+            <button onClick={() => setAberta(null)} aria-label="Fechar" className="grid h-11 w-11 place-items-center rounded-full bg-white/15"><X size={20} /></button>
+          </div>
+          <img src={aberta.url} alt="Foto carimbada" className="min-h-0 w-full flex-1 object-contain py-3" />
+          <button className="btn btn-vinho !h-14 w-full shrink-0" onClick={() => baixar(aberta.blob, aberta.nome)}><Download size={20} /> Salvar no celular</button>
+        </div>, document.body)}
+    </div>
+  );
+}

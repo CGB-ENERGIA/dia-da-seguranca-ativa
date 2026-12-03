@@ -28,6 +28,12 @@ const ICONES = [Siren, ClipboardCheck, Wrench, HardHat, Truck, GraduationCap];
 export const nomeArquivo = (chapa: number, equipe: string, d: string, t: string) =>
   `DSA_${chapa}_${equipe.replace(/[^\w-]+/g, "_")}_${d.replace(/-/g, "")}-${t.replace(":", "")}.jpg`;
 
+/** Nome de uma foto individual (usado na Galeria e no download). */
+const nomeFoto = (chapa: number, equipe: string, quando: Date) => {
+  const a = agora(quando);
+  return nomeArquivo(chapa, equipe, a.d, a.t).replace(".jpg", `${String(quando.getSeconds()).padStart(2, "0")}.jpg`);
+};
+
 export function baixar(blob: Blob, nome: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -211,9 +217,11 @@ export default function Lancar() {
       local: l.label,
       coordenadas: `${coordTexto(l.lat, l.lon)} ±${l.prec}m`,
     });
+    const id = novoId();
+    await salvarFoto(id, blob, nomeFoto(colab.c, equipe, quando)); // já entra na Galeria, mesmo que o lançamento não seja salvo
     setAr(w / h);
     setAtiva(fotos.length);
-    setFotos([...fotos, { id: novoId(), blob, url: URL.createObjectURL(blob), quando, local: l }]);
+    setFotos([...fotos, { id, blob, url: URL.createObjectURL(blob), quando, local: l }]);
     setProcessando(false);
     fecharCamera();
   };
@@ -250,9 +258,9 @@ export default function Lancar() {
     if (!liberado(a)) { setProcessando(false); setCamErro("A foto não foi tirada numa quarta-feira."); return; }
     const nome = nomeArquivo(colab.c, equipe, a.d, a.t);
     const ids: string[] = [];
-    for (let i = 0; i < fotos.length; i++) {
-      ids.push(novoId());
-      await salvarFoto(ids[i], fotos[i].blob, nome.replace(".jpg", `_${i + 1}.jpg`));
+    for (const f of fotos) {
+      ids.push(f.id); // a mesma foto da Galeria é a enviada com o lançamento
+      await salvarFoto(f.id, f.blob, nomeFoto(colab.c, equipe, f.quando));
     }
     for (const ac of acoes) {
       const r: Reg = { id: novoId(), d: a.d, t: a.t, chapa: colab.c, equipe, acao: ac, origem: "app", sync: "pending", fotoId: ids[0], fotoIds: ids, lat: primeira.local.lat, lon: primeira.local.lon, local: primeira.local.label };

@@ -6,8 +6,9 @@ export interface Carimbo {
   coordenadas?: string;
   nome: string;
   chapa: number;
-  equipe: string;
-  acoes: number[];
+  /** ausentes na foto avulsa (sem lançamento) */
+  equipe?: string;
+  acoes?: number[];
 }
 
 const carregar = (src: string) =>
@@ -33,12 +34,12 @@ export async function carimbar(fonte: CanvasImageSource, w: number, h: number, c
   const pad = 26 * u;
   const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(c.quando);
   const data = new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(c.quando);
-  const acoes = c.acoes.map(i => ACAO_CURTA[i]).join(" · ");
+  const acoes = (c.acoes ?? []).map(i => ACAO_CURTA[i]).join(" · ");
 
   // linhas de texto inferiores
   const linhas = [
     { t: `Observador: ${c.nome}  ·  Chapa ${c.chapa}`, s: 25, w: 600 },
-    { t: `${acoes}  —  ${c.equipe}`, s: 25, w: 500 },
+    ...(c.equipe ? [{ t: `${acoes}  —  ${c.equipe}`, s: 25, w: 500 }] : []),
     { t: c.local + (c.coordenadas ? `  (${c.coordenadas})` : ""), s: 22, w: 400 },
   ];
   const alturaPainel = pad * 2 + 70 * u + linhas.reduce((a, l) => a + l.s * u * 1.5, 0);
@@ -61,7 +62,8 @@ export async function carimbar(fonte: CanvasImageSource, w: number, h: number, c
   g.fillText(hora, pad + 20 * u, H - alturaPainel + pad * 0.4 + 46 * u);
   g.font = `500 ${24 * u}px "Manrope Variable", system-ui, sans-serif`;
   g.fillStyle = "rgba(255,255,255,.82)";
-  g.fillText(data, pad + 20 * u + wh + 22 * u, H - alturaPainel + pad * 0.4 + 44 * u);
+  const xData = pad + 20 * u + wh + 22 * u;
+  g.fillText(data, xData, H - alturaPainel + pad * 0.4 + 44 * u, W - pad - xData); // em foto em pé, comprime para não cortar
 
   let y = H - alturaPainel + pad + 92 * u;
   for (const l of linhas) {
@@ -74,19 +76,20 @@ export async function carimbar(fonte: CanvasImageSource, w: number, h: number, c
     y += l.s * u * 1.5;
   }
 
-  // marca d'água (logo branco)
+  // marca d'água (logo branco); em foto em pé vai para o topo, para não cobrir o texto
+  const emPe = H > W;
   try {
     const logo = await carregar(`${BASE}logo-cgb-branco.png`);
     const lw = 170 * u, lh = lw * (logo.height / logo.width);
     g.globalAlpha = 0.92;
-    g.drawImage(logo, W - pad - lw, H - pad - lh - 4 * u, lw, lh);
+    g.drawImage(logo, W - pad - lw, emPe ? pad : H - pad - lh - 4 * u, lw, lh);
     g.globalAlpha = 1;
   } catch { /* logo indisponível: segue sem */ }
 
   g.fillStyle = "rgba(255,255,255,.7)";
   g.font = `600 ${16 * u}px "Manrope Variable", system-ui, sans-serif`;
   g.textAlign = "right";
-  g.fillText("DIA DA SEGURANÇA ATIVA", W - pad, H - pad - 70 * u);
+  g.fillText("DIA DA SEGURANÇA ATIVA", W - pad, emPe ? pad + 90 * u : H - pad - 70 * u);
   g.textAlign = "left";
 
   return new Promise<Blob>((ok, no) => cv.toBlob(b => {

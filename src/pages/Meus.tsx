@@ -6,7 +6,7 @@ import { Card, Vazio } from "../components/ui";
 import { useAuth } from "../store/auth";
 import { todosRegistros, useData } from "../store/data";
 import { ACAO_CURTA, brData } from "../lib/dates";
-import { apagarFoto, apagarReg, lerFoto } from "../lib/db";
+import { apagarReg, lerFoto } from "../lib/db";
 import { contarPendentes } from "../lib/sync";
 import { baixar, nomeArquivo } from "./Lancar";
 import type { Reg } from "../lib/types";
@@ -34,9 +34,7 @@ export default function Meus() {
 
   const remover = async (r: Reg) => {
     if (!confirm("Excluir este lançamento ainda não enviado?")) return;
-    await apagarReg(r.id);
-    for (const id of r.fotoIds?.length ? r.fotoIds : r.fotoId ? [r.fotoId] : [])
-      if (!locais.some(x => x.id !== r.id && (x.fotoIds ?? (x.fotoId ? [x.fotoId] : [])).includes(id))) await apagarFoto(id);
+    await apagarReg(r.id); // as fotos continuam na Galeria
     await recarregarLocais();
     await contarPendentes();
   };
@@ -49,7 +47,7 @@ export default function Meus() {
   return (
     <div className="mx-auto max-w-[860px]">
       <Card titulo="Lançamentos feitos neste aparelho" sub={hist ? `+ ${hist} ações do histórico importado` : undefined}
-        direita={<Link to="/registrar" className="btn btn-vinho !h-11 !px-4 text-[13px]"><Plus size={17} /> Novo</Link>}>
+        direita={<Link to="/registrar/lancar" className="btn btn-vinho !h-11 !px-4 text-[13px]"><Plus size={17} /> Novo</Link>}>
         {meus.length ? (
           <ul className="divide-y divide-ink/6">
             {meus.map(r => (
