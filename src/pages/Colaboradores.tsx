@@ -60,7 +60,7 @@ export default function Colaboradores() {
                 ))}
               </div>
             }>
-            <div className="relative mb-3">
+            <div data-sem-foto className="relative mb-3">
               <Search size={16} className="absolute left-3.5 top-[14px] text-ink/35" />
               <input className="campo !h-11 !pl-10" placeholder="Buscar por nome ou matrícula" value={q} onChange={e => setQ(e.target.value)} />
             </div>

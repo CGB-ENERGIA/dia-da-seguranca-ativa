@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { ChevronsLeft, KeyRound, UserCog, Database, LayoutDashboard, Sparkles, Maximize, Menu, Minimize, Settings2, Target, UsersRound, Waypoints, X, Camera } from "lucide-react";
 import { Logo, TemaToggle } from "./ui";
 import AlterarSenha from "./AlterarSenha";
+import FotoRelatorio from "./FotoRelatorio";
 import { LogOut } from "lucide-react";
 import { NIVEIS, podeAcessar, useAuth, type Nivel } from "../store/auth";
 
@@ -143,6 +144,7 @@ export default function Shell() {
             <div className="eyebrow">{sobre}</div>
             <h1 className="display truncate text-[24px] leading-[1.15] text-brand sm:text-[30px]">{titulo}</h1>
           </div>
+          {["/relatorio", "/relatorio/colaboradores", "/relatorio/equipes"].includes(loc.pathname) && <FotoRelatorio key={loc.pathname} titulo={titulo} />}
           <TemaToggle />
           <div className="flex items-center gap-2 rounded-xl bg-field py-1.5 pl-1.5 pr-1.5 shadow-sm">
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-vinho-700 text-[12px] font-extrabold text-white">{perfil?.nome.slice(0, 2)}</div>
@@ -154,14 +156,14 @@ export default function Shell() {
             <button onClick={sair} title="Sair" aria-label="Sair" className="grid h-10 w-10 place-items-center rounded-lg text-ink/45 hover:bg-soft hover:text-brand"><LogOut size={16} /></button>
           </div>
           <button onClick={alternarTela} title={tela ? "Sair da tela cheia" : "Tela cheia"} aria-label="Tela cheia"
-            className="grid h-11 w-11 place-items-center rounded-xl bg-field text-brand shadow-sm transition hover:bg-soft">
+            className="hidden h-11 w-11 place-items-center rounded-xl bg-field text-brand shadow-sm transition hover:bg-soft sm:grid">
             {tela ? <Minimize size={18} /> : <Maximize size={18} />}
           </button>
         </header>
 
         <main className="rolagem min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:px-8 lg:pb-10">
           <>
-            <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.div id="relatorio-conteudo" key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
               <Outlet />
             </motion.div>
           </>

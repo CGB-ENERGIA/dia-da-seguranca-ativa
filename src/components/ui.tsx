@@ -87,7 +87,7 @@ export function Info({ k, claro, className }: { k: string; claro?: boolean; clas
   if (!a) return null;
   return (
     <>
-      <button ref={btn} type="button" onClick={e => { e.stopPropagation(); setAberto(v => !v); }} aria-label="O que é este dado?" aria-expanded={aberto} title="O que é, como ler e por que importa"
+      <button data-sem-foto ref={btn} type="button" onClick={e => { e.stopPropagation(); setAberto(v => !v); }} aria-label="O que é este dado?" aria-expanded={aberto} title="O que é, como ler e por que importa"
         className={clsx("inline-grid h-6 w-6 shrink-0 place-items-center rounded-full transition active:scale-90", claro ? "text-white/60 hover:bg-white/15 hover:text-white" : "text-ink/40 hover:bg-soft hover:text-brand", aberto && (claro ? "bg-white/20 text-white" : "bg-soft text-brand"), className)}>
         <IconeInfo size={15} />
       </button>
