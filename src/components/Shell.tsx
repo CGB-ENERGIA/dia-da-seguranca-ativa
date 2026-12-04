@@ -144,7 +144,7 @@ export default function Shell() {
             <div className="eyebrow">{sobre}</div>
             <h1 className="display truncate text-[24px] leading-[1.15] text-brand sm:text-[30px]">{titulo}</h1>
           </div>
-          {["/relatorio", "/relatorio/colaboradores", "/relatorio/equipes"].includes(loc.pathname) && <FotoRelatorio key={loc.pathname} titulo={titulo} />}
+          {["/relatorio", "/relatorio/colaboradores", "/relatorio/equipes"].includes(loc.pathname) && <FotoRelatorio />}
           <TemaToggle />
           <div className="flex items-center gap-2 rounded-xl bg-field py-1.5 pl-1.5 pr-1.5 shadow-sm">
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-vinho-700 text-[12px] font-extrabold text-white">{perfil?.nome.slice(0, 2)}</div>
@@ -163,7 +163,7 @@ export default function Shell() {
 
         <main className="rolagem min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-[calc(env(safe-area-inset-bottom)+6.5rem)] sm:px-8 lg:pb-10">
           <>
-            <motion.div id="relatorio-conteudo" key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.div id="relatorio-conteudo" data-rota={loc.pathname} key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
               <Outlet />
             </motion.div>
           </>
