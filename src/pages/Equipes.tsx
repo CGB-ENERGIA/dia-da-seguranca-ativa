@@ -13,7 +13,7 @@ function Lista({ itens, vazio }: { itens: { p: string; n: number; sub: string }[
   const max = Math.max(1, ...itens.map(i => i.n));
   return (
     <>
-      <div data-sem-foto className="relative mb-3">
+      <div className="relative mb-3">
         <Search size={15} className="absolute left-3.5 top-[13px] text-ink/35" />
         <input className="campo !h-10 !pl-10 !text-[13px]" placeholder="Buscar equipe" value={q} onChange={e => setQ(e.target.value)} />
       </div>

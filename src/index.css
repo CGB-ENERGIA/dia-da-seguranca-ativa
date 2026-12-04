@@ -132,7 +132,6 @@ select option { background-color: var(--color-card); color: var(--color-ink); }
 select option:checked { background-color: var(--color-vinho-700); color: #fff; }
 
 /* fotografia do relatório (FotoRelatorio) */
-.listas-completas [class*="max-h-"] { max-height: none !important; overflow: visible !important; }
 .capturando section { opacity: 1 !important; transform: none !important; } /* cartão ainda não rolado sairia em branco */
 .capturando header > div:first-child { flex: 1; } /* sem isso o subtítulo do cartão quebra linha na imagem */
 .capturando .rounded-full { white-space: nowrap; } /* idem para as etiquetas de nomes */
