@@ -59,7 +59,7 @@ export default function Foto() {
       const a = agora(quando);
       const seg = String(quando.getSeconds()).padStart(2, "0");
       const nome = nomeArquivo(colab.c, equipe, a.d, a.t).replace(".jpg", `${seg}.jpg`);
-      await salvarFoto(novoId(), blob, nome);
+      await salvarFoto(novoId(), blob, nome, l);
       setUltima({ blob, url: URL.createObjectURL(blob), nome });
     } catch { setErro("Não consegui gerar a foto. Tente de novo."); }
     finally { setProcessando(false); }

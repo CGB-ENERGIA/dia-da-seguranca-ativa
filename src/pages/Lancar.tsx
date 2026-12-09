@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
+import { createPortal } from "react-dom";
 import { clsx } from "clsx";
 import {
-  Camera, Check, Download, FileClock, LoaderCircle, Plus, SwitchCamera, LockKeyhole, MapPin, MapPinOff,
+  Camera, Check, Download, FileClock, Images, LoaderCircle, Plus, SwitchCamera, LockKeyhole, MapPin, MapPinOff,
   Search, Siren, ClipboardCheck, GraduationCap, Truck, Wrench, HardHat, X,
 } from "lucide-react";
 import { useAuth } from "../store/auth";
@@ -11,7 +12,8 @@ import { useData } from "../store/data";
 import { ACAO_CURTA, ACOES_ATIVAS, agora, liberado, brData, diaSemanaExtenso, novoId, proximaQuarta } from "../lib/dates";
 import { obterLocal, coordTexto, type Local } from "../lib/geo";
 import { carimbar } from "../lib/stamp";
-import { kvGet, kvSet, salvarFoto, salvarReg } from "../lib/db";
+import { kvGet, kvSet, listarFotos, regsLocais, salvarFoto, salvarReg } from "../lib/db";
+import { dadosDe } from "../lib/fotos";
 import { contarPendentes, sincronizar } from "../lib/sync";
 import { remotoAtivo } from "../lib/remote";
 import { agoraConfiavel, carregarRelogio, sincronizarRelogio } from "../lib/relogio";
@@ -218,7 +220,7 @@ export default function Lancar() {
       coordenadas: `${coordTexto(l.lat, l.lon)} ±${l.prec}m`,
     });
     const id = novoId();
-    await salvarFoto(id, blob, nomeFoto(colab.c, equipe, quando)); // já entra na Galeria, mesmo que o lançamento não seja salvo
+    await salvarFoto(id, blob, nomeFoto(colab.c, equipe, quando), l); // já entra na Galeria, mesmo que o lançamento não seja salvo
     setAr(w / h);
     setAtiva(fotos.length);
     setFotos([...fotos, { id, blob, url: URL.createObjectURL(blob), quando, local: l }]);
@@ -241,6 +243,41 @@ export default function Lancar() {
     if (!l) { setBuscandoLocal(true); l = await obterLocal(); setLocal(l); setBuscandoLocal(false); }
     if (!l) { setProcessando(false); setCamErro("Ative a localização do aparelho para registrar (a foto leva o local carimbado)."); return; }
     await montar(v, v.videoWidth, v.videoHeight, quando, l);
+  };
+
+  /* Fotos da Galeria do app: as de hoje, desta equipe (ou sem equipe), que ainda não foram usadas em outro lançamento. */
+  interface DaGaleria { id: string; blob: Blob; nome: string; url: string; hora: string; equipe: string; quando: Date; local?: Local }
+  const [galeria, setGaleria] = useState<DaGaleria[] | null>(null);
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const abrirGaleria = async () => {
+    setCamErro(""); setMarcadas([]); setGaleria([]);
+    const [todas, regs] = await Promise.all([listarFotos(), regsLocais()]);
+    const usadas = new Set([...regs.flatMap(r => r.fotoIds ?? (r.fotoId ? [r.fotoId] : [])), ...fotos.map(f => f.id)]);
+    setGaleria(todas
+      .filter(f => f.nome.startsWith(`DSA_${chapa}_`) && !usadas.has(f.id))
+      .map(f => ({ ...f, ...dadosDe(f.nome), url: URL.createObjectURL(f.blob), local: f.local as Local | undefined }))
+      .filter((f): f is typeof f & { quando: Date } => !!f.quando && f.dia === hoje.d && (!f.equipe || f.equipe === equipe))
+      .sort((a, b) => b.ordem.localeCompare(a.ordem)));
+  };
+  const fecharGaleria = () => { galeria?.forEach(f => URL.revokeObjectURL(f.url)); setGaleria(null); setMarcadas([]); };
+  const usarDaGaleria = async () => {
+    if (!galeria || !marcadas.length) return;
+    if (!quarta) { setCamErro("Hoje não é quarta-feira. Os lançamentos só são aceitos às quartas."); fecharGaleria(); return; }
+    setProcessando(true);
+    let atual = local;
+    if (!atual) { setBuscandoLocal(true); atual = await obterLocal(); setLocal(atual); setBuscandoLocal(false); }
+    const escolhidas = galeria.filter(f => marcadas.includes(f.id)).sort((a, b) => a.quando.getTime() - b.quando.getTime()).slice(0, MAX_FOTOS - fotos.length);
+    const novas: FotoTirada[] = [];
+    for (const f of escolhidas) {
+      const l = f.local ?? atual; // foto antiga, sem local guardado: vale o local de agora
+      if (!l) { setProcessando(false); setCamErro("Ative a localização do aparelho para registrar."); return; }
+      novas.push({ id: f.id, blob: f.blob, url: URL.createObjectURL(f.blob), quando: f.quando, local: l });
+    }
+    try { const bmp = await createImageBitmap(novas[0].blob); setAr(bmp.width / bmp.height); bmp.close(); } catch { /* mantém a proporção */ }
+    setAtiva(fotos.length);
+    setFotos([...fotos, ...novas].sort((a, b) => a.quando.getTime() - b.quando.getTime()));
+    setProcessando(false);
+    fecharGaleria();
   };
 
   const removerFoto = (i: number) => {
@@ -456,19 +493,61 @@ export default function Lancar() {
                 ) : fotos.length > 0 ? (
                   <>
                     {fotos.length < MAX_FOTOS && <button className="btn btn-claro" onClick={() => void abrirCamera()}><Plus size={17} /> Adicionar foto</button>}
+                    {fotos.length < MAX_FOTOS && <button className="btn btn-claro" onClick={() => void abrirGaleria()}><Images size={17} /> Da galeria</button>}
                     <button className="btn btn-vinho flex-1" disabled={processando} onClick={() => void salvar()}><Check size={18} strokeWidth={3} /> Salvar lançamento · {fotos.length} {fotos.length === 1 ? "foto" : "fotos"}</button>
                   </>
                 ) : (
-                  <button className="btn btn-vinho flex-1" disabled={!pronto} onClick={() => void abrirCamera()}><Camera size={19} /> Abrir câmera</button>
+                  <>
+                    <button className="btn btn-vinho flex-1" disabled={!pronto} onClick={() => void abrirCamera()}><Camera size={19} /> Abrir câmera</button>
+                    <button className="btn btn-claro" disabled={!pronto} onClick={() => void abrirGaleria()}><Images size={19} /> Da galeria</button>
+                  </>
                 )}
                 {!pronto && !fotos.length && <p className="w-full text-[12px] font-semibold text-ink/40">Escolha a equipe e a ação para liberar a câmera.</p>}
-                {pronto && !fotos.length && !stream && <p className="w-full text-[12px] font-semibold text-ink/40">Tire de 1 a 5 fotos. É obrigatório ao menos 1 evidência para finalizar.</p>}
+                {pronto && !fotos.length && !stream && <p className="w-full text-[12px] font-semibold text-ink/40">Tire de 1 a 5 fotos na hora ou use as de hoje que estão na galeria do app. É obrigatório ao menos 1 evidência para finalizar.</p>}
                 {pronto && nativa && !stream && <button type="button" onClick={usarCameraDoApp} className="w-full text-left text-[12.5px] font-bold text-brand underline underline-offset-2">Apareceu aviso de memória? Use a câmera dentro do app</button>}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      {galeria && createPortal(
+        <div role="dialog" aria-modal="true" aria-label="Fotos da galeria" className="fixed inset-0 z-[60] flex h-[100dvh] flex-col bg-[#000]/80 p-3 backdrop-blur-sm sm:p-6">
+          <div className="mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col overflow-hidden rounded-3xl bg-card shadow-2xl">
+            <div className="flex items-center gap-3 px-5 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="eyebrow">Galeria do app · hoje · {equipe}</div>
+                <h2 className="display truncate text-[20px] text-brand">Escolha as fotos</h2>
+              </div>
+              <button onClick={fecharGaleria} aria-label="Fechar" className="grid h-11 w-11 place-items-center rounded-xl text-ink/50 hover:bg-soft"><X size={20} /></button>
+            </div>
+            <div className="rolagem min-h-0 flex-1 overflow-y-auto px-5 pb-3">
+              {!galeria.length ? (
+                <p className="py-10 text-center text-[13.5px] font-semibold text-ink/55">Não há fotos de hoje para <b>{equipe}</b> na galeria. Fotos já usadas em outro lançamento não aparecem.</p>
+              ) : (
+                <ul className="grid grid-cols-3 gap-2">
+                  {galeria.map(f => {
+                    const on = marcadas.includes(f.id), cheio = !on && marcadas.length >= MAX_FOTOS - fotos.length;
+                    return (
+                      <li key={f.id}>
+                        <button onClick={() => setMarcadas(m => (on ? m.filter(x => x !== f.id) : [...m, f.id]))} disabled={cheio} aria-pressed={on} aria-label={`Foto das ${f.hora}`}
+                          className={clsx("relative block w-full overflow-hidden rounded-xl ring-2 transition disabled:opacity-35", on ? "ring-vinho-600" : "ring-transparent")}>
+                          <img src={f.url} alt="" loading="lazy" decoding="async" className="aspect-square w-full bg-ink/5 object-cover" />
+                          {on && <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-vinho-700 text-white"><Check size={14} strokeWidth={3} /></span>}
+                          <span className="num absolute inset-x-0 bottom-0 bg-ink/55 px-2 py-0.5 text-left text-[11px] font-bold text-white">{f.hora}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            {camErro && <p role="alert" className="px-5 pb-1 text-[12.5px] font-bold text-vinho-600">{camErro}</p>}
+            <div className="flex items-center gap-3 px-5 py-4">
+              <span className="num text-[12.5px] font-bold text-ink/50">{marcadas.length} de {MAX_FOTOS - fotos.length}</span>
+              <button className="btn btn-vinho ml-auto" disabled={!marcadas.length || processando} onClick={() => void usarDaGaleria()}><Check size={18} strokeWidth={3} /> Usar {marcadas.length || ""} {marcadas.length === 1 ? "foto" : "fotos"}</button>
+            </div>
+          </div>
+        </div>, document.body)}
     </div>
   );
 }

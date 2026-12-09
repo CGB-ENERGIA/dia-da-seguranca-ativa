@@ -8,16 +8,10 @@ import { listarFotos } from "../lib/db";
 import { brData } from "../lib/dates";
 import { falta, textoFalta, useRetencao } from "../lib/retencao";
 import { baixar } from "./Lancar";
+import { dadosDe } from "../lib/fotos";
 import { BotaoAviso } from "../components/AvisoFotos";
 
 interface Item { id: string; blob: Blob; nome: string; url: string; ordem: string; dia: string; hora: string; equipe: string }
-
-/** DSA_<chapa>_<equipe>_<aaaammdd>-<hhmm[ss]>[_n].jpg → equipe, dia e hora. */
-const dadosDe = (nome: string) => {
-  const m = nome.match(/^DSA_\d+_(.+)_(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{0,2})(?:_\d+)?\.jpg$/i);
-  if (!m) return { ordem: "", dia: "", hora: "", equipe: "" };
-  return { equipe: m[1] === "FOTO" ? "" : m[1], dia: `${m[2]}-${m[3]}-${m[4]}`, hora: `${m[5]}:${m[6]}`, ordem: `${m[2]}${m[3]}${m[4]}${m[5]}${m[6]}${m[7]}` };
-};
 
 const diaSemana = (dia: string) => (dia ? new Date(`${dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long" }) : "");
 
