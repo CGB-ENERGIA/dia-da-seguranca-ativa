@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/poc-sync", "schedule": "0 3 * * *" }]
+}

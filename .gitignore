@@ -26,3 +26,8 @@ supabase/fiscais-novos-acessos.tsv
 
 # chave privada das notificações (vai na Vercel, nunca no Git)
 supabase/vapid-chave-privada.txt
+
+# integração automática com o POC (segredo e hashes)
+supabase/poc-segredo.txt
+supabase/poc-origem.sql
+supabase/poc-destino.sql
